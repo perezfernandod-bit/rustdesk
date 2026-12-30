@@ -54,8 +54,30 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # flutter-action descomprime con "unzip" y la corrida #1 falló porque el runner no lo tiene.
+      - name: Provide unzip
+        shell: bash
+        run: |
+          if ! command -v unzip; then
+            mkdir -p "$RUNNER_TEMP/shim"
+            cat > "$RUNNER_TEMP/shim/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          src=""; dest="."
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) dest="$2"; shift 2 ;;
+              -*) shift ;;
+              *) src="$1"; shift ;;
+            esac
+          done
+          exec 7z x -y -bd "$src" -o"$dest" > /dev/null
+          EOF
+            chmod +x "$RUNNER_TEMP/shim/unzip"
+            echo "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
+          fi
+
       - name: Install flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        uses:subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
         with:
           channel: "stable"
           flutter-version: ${{ env.FLUTTER_VERSION }}
